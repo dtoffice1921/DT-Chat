@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-raw"
+description = "Enables the list_raw command without any pre-configured scope."
+commands.allow = ["list_raw"]
+
+[[permission]]
+identifier = "deny-list-raw"
+description = "Denies the list_raw command without any pre-configured scope."
+commands.deny = ["list_raw"]

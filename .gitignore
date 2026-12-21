@@ -1,0 +1,8 @@
+# Thư mục dựng và tệp sinh ra
+src-tauri/target/
+src-tauri/gen/
+node_modules/
+.DS_Store
+# Không bao giờ đưa khoá ký lên kho
+*.key
+*.key.pub

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-page-unread"
+description = "Enables the page_unread command without any pre-configured scope."
+commands.allow = ["page_unread"]
+
+[[permission]]
+identifier = "deny-page-unread"
+description = "Denies the page_unread command without any pre-configured scope."
+commands.deny = ["page_unread"]

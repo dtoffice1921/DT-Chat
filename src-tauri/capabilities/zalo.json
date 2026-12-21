@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "zalo-remote",
+  "description": "Trang Zalo Web (ma chen cua app) chi duoc GHI vao kho va bao thong bao/so tin chua doc; khong doc duoc gi.",
+  "webviews": [
+    "acc-*"
+  ],
+  "remote": {
+    "urls": [
+      "https://chat.zalo.me",
+      "https://chat.zalo.me/*",
+      "https://*.zalo.me/*"
+    ]
+  },
+  "permissions": [
+    "allow-ingest-messages",
+    "allow-ingest-raw",
+    "allow-ingest-log",
+    "allow-page-notify",
+    "allow-page-unread"
+  ]
+}

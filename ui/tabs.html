@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>DT Chat — thanh tab</title>
+<link rel="stylesheet" href="theme.css" />
+<style>
+  /* Khung thanh tab trong suốt: khi mở, thanh tab trượt đè lên trang Zalo (trang Zalo đứng yên). */
+  html, body { height:100%; overflow:hidden; -webkit-user-select:none; user-select:none; cursor:default; background:transparent; }
+  .slim, .bar { background:linear-gradient(135deg,var(--card) 0%,var(--soft) 100%); }
+  /* Khoảng trống bên trái cho 3 nút đỏ - vàng - xanh của macOS (cửa sổ thường). */
+  body.mac:not(.fullscreen) .bar, body.mac:not(.fullscreen) .slim { padding-left:84px; }
+
+  /* ---- Thanh tab đầy đủ ---- */
+  .bar { position:absolute; top:0; left:0; right:0; display:flex; align-items:center; gap:8px; height:50px; padding:0 10px;
+    border-bottom:1px solid var(--line); box-shadow:0 6px 18px rgba(46,16,101,.14);
+    opacity:0; transform:translateY(-14px); pointer-events:none;
+    transition:opacity .16s ease, transform .22s cubic-bezier(.2,.8,.2,1); will-change:transform, opacity; }
+  body.open .bar { opacity:1; transform:none; pointer-events:auto; }
+  body.pinned .bar { box-shadow:none; transition:none; }
+  .logo.mini { width:30px; height:30px; border-radius:9px; font-size:12px; box-shadow:0 2px 8px rgba(124,58,237,.3); }
+  .strip { flex:1 1 auto; min-width:0; display:flex; gap:5px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+    padding:4px; border:1px solid var(--line); border-radius:12px; background:var(--tabbg); scroll-behavior:smooth; }
+  .strip::-webkit-scrollbar { display:none; }
+  .tab { flex:0 1 auto; display:flex; align-items:center; gap:6px; height:30px; padding:0 11px; border-radius:9px; cursor:pointer;
+    white-space:nowrap; min-width:112px; max-width:180px; color:var(--softfg); font-weight:700; font-size:13px; }
+  .tab:hover { background:rgba(124,58,237,.10); }
+  .tab.on { background:var(--pri); color:#fff; box-shadow:0 2px 8px rgba(109,40,217,.28); }
+  .tab .name { overflow:hidden; text-overflow:ellipsis; }
+  .ico { flex:none; width:18px; height:18px; border-radius:5px; color:#fff; font-size:10px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; }
+  .tab.on .ico { box-shadow:0 0 0 1.5px rgba(255,255,255,.8); }
+  .badge { flex:none; background:#ec4899; color:#fff; border-radius:9px; padding:0 6px; font-size:11px; font-weight:800; line-height:17px; }
+  .tab.on .badge { background:#fff; color:var(--pri); }
+  .arrow { flex:none; width:28px; height:32px; padding:0; border-radius:8px; font-size:16px; display:none; }
+  .bar.overflow .arrow { display:block; }
+  .btn { flex:none; height:34px; padding:0 12px; border-radius:10px; font-size:13px; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+  .pin svg { width:15px; height:15px; }
+  .pin.on { background:var(--pri); color:#fff; border-color:var(--pri); }
+  @media (max-width: 980px) { .long { display:none; } }
+
+  /* ---- Dải mỏng khi thanh tab tự ẩn ---- */
+  .slim { display:flex; align-items:center; gap:8px; height:30px; padding:0 12px; font-size:12px; color:var(--softfg);
+    border-bottom:1px solid var(--line); transition:opacity .16s ease; }
+  body.open .slim { opacity:0; }
+  .slim .dot { width:16px; height:16px; border-radius:5px; background:var(--grad); flex:none; }
+  .slim b { font-weight:800; color:var(--head); }
+  .slim .hint { color:var(--muted); margin-left:auto; }
+  .slim .badge { margin-left:2px; }
+  body.fullscreen .slim { height:6px; padding:0; background:var(--grad); opacity:.55; border:0; }
+  body.fullscreen .slim > * { display:none; }
+  body.fullscreen.open .slim { opacity:0; }
+</style>
+</head>
+<body>
+<div class="slim" id="slim" data-tauri-drag-region>
+  <span class="dot" data-tauri-drag-region></span>
+  <span id="slim-title" data-tauri-drag-region></span>
+  <span class="hint" data-tauri-drag-region>Rê chuột lên đây để mở thanh tab</span>
+</div>
+<div class="bar" id="bar" data-tauri-drag-region>
+  <div class="logo mini" title="DT Chat" data-tauri-drag-region>DT</div>
+  <button class="arrow" id="left" title="Tab bên trái">‹</button>
+  <div class="strip" id="strip"></div>
+  <button class="arrow" id="right" title="Tab bên phải">›</button>
+  <button class="btn" id="upd" hidden title="Có bản DT Chat mới">Bản mới</button>
+  <button class="btn pin" id="pin" title="Ghim: thanh tab luôn hiện. Bỏ ghim: thanh tab tự ẩn, rê chuột lên mép trên để hiện.">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>
+    <span class="long" id="pin-label">Ghim</span>
+  </button>
+  <button class="btn primary" id="add" title="Thêm tài khoản (Zalo, Telegram, Messenger, TikTok…)">+<span class="long">Thêm tài khoản</span></button>
+</div>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const { listen, emit } = window.__TAURI__.event;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const ICON = {
+    zalo: ["Z", "#0068ff"], telegram: ["T", "#27a7e7"], messenger: ["M", "#a033ff"],
+    tiktok: ["Tk", "#111"], web: ["W", "#7c3aed"],
+  };
+  const strip = document.getElementById("strip");
+  const bar = document.getElementById("bar");
+  let pinned = false;
+
+  function applyBar(s) {
+    pinned = !!s.pinned;
+    document.body.classList.toggle("pinned", pinned);
+    if (pinned) document.body.classList.add("open");
+    else if (!hovering) document.body.classList.remove("open");
+    document.body.classList.toggle("fullscreen", !!s.fullscreen);
+    document.body.classList.toggle("mac", !!s.mac);
+    document.getElementById("pin").classList.toggle("on", pinned);
+    document.getElementById("pin-label").textContent = pinned ? "Đã ghim" : "Ghim";
+    requestAnimationFrame(checkOverflow);
+  }
+
+  function checkOverflow() {
+    bar.classList.toggle("overflow", strip.scrollWidth > strip.clientWidth + 2);
+  }
+
+  async function render() {
+    const { accounts, active } = await invoke("list_accounts");
+    strip.innerHTML =
+      accounts.map((a, i) => {
+        const [t, c] = ICON[a.service] || ICON.web;
+        return `<div class="tab ${a.id === active ? "on" : ""}" data-tab="${a.id}" title="${esc(a.name)}${i < 9 ? " (⌘" + (i + 1) + ")" : ""}">
+          <span class="ico" style="background:${c}">${t}</span><span class="name">${esc(a.name)}</span>
+          ${a.unread > 0 ? `<span class="badge">${a.unread > 99 ? "99+" : a.unread}</span>` : ""}</div>`;
+      }).join("") +
+      `<div class="tab ${active === "viewer" ? "on" : ""}" data-tab="viewer" title="Kho tin đã lưu, tài khoản, nhật ký (⌘0)">
+         <span class="ico" style="background:linear-gradient(135deg,#7c3aed,#ec4899,#f59e0b)">K</span><span class="name">Kho tin nhắn</span></div>`;
+    strip.querySelectorAll(".tab").forEach((t) =>
+      t.addEventListener("click", () => invoke("switch_tab", { tab: t.dataset.tab }).then(render))
+    );
+    const on = strip.querySelector(".tab.on");
+    if (on) on.scrollIntoView({ inline: "nearest", block: "nearest" });
+    checkOverflow();
+
+    // Dải mỏng: tên tab đang mở và tổng tin chưa đọc.
+    const cur = accounts.find((a) => a.id === active);
+    const unread = accounts.reduce((n, a) => n + (a.unread || 0), 0);
+    document.getElementById("slim-title").innerHTML =
+      `<b>${esc(cur ? cur.name : "Kho tin nhắn")}</b>` + (unread > 0 ? ` <span class="badge">${unread > 99 ? "99+" : unread} chưa đọc</span>` : "");
+  }
+
+  // ---- Tự ẩn ----
+  // Mở: chuột dừng trên dải mỏng một chút (120 ms) thì nới khung ra 50 điểm (phần dưới trong suốt),
+  // rồi thanh tab trượt xuống đè lên trang Zalo bằng hiệu ứng CSS; trang Zalo không bị đẩy, nên không giật.
+  // Thu: chuột rời đi 450 ms mới thu (lướt ngang qua mép không làm chập chờn); thanh tab trượt lên xong
+  // mới thu khung lại.
+  let hovering = false, openTimer = null, closeTimer = null, shrinkTimer = null;
+  const OPEN_DELAY = 120, CLOSE_DELAY = 450, ANIM = 230;
+  async function openBar() {
+    clearTimeout(shrinkTimer);
+    if (document.body.classList.contains("open")) return;
+    await invoke("set_bar_open", { open: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("open")));
+  }
+  function closeBar() {
+    if (pinned) return;
+    document.body.classList.remove("open");
+    clearTimeout(shrinkTimer);
+    shrinkTimer = setTimeout(() => {
+      if (!document.body.classList.contains("open")) invoke("set_bar_open", { open: false });
+    }, ANIM);
+  }
+  document.documentElement.addEventListener("mouseenter", () => {
+    hovering = true;
+    clearTimeout(closeTimer);
+    if (pinned) return;
+    clearTimeout(openTimer);
+    openTimer = setTimeout(openBar, document.body.classList.contains("open") ? 0 : OPEN_DELAY);
+  });
+  document.documentElement.addEventListener("mouseleave", () => {
+    hovering = false;
+    clearTimeout(openTimer);
+    if (pinned) return;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(closeBar, CLOSE_DELAY);
+  });
+  // Phím tắt ⌘⇧B (menu Thanh tab).
+  listen("dtchat://bar-toggle", () => (document.body.classList.contains("open") ? closeBar() : openBar()));
+  document.getElementById("pin").addEventListener("click", () => invoke("set_bar_pinned", { pinned: !pinned }));
+
+  // Lăn chuột dọc cũng cuộn được dải tab sang ngang.
+  strip.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
+  document.getElementById("left").addEventListener("click", () => (strip.scrollLeft -= 200));
+  document.getElementById("right").addEventListener("click", () => (strip.scrollLeft += 200));
+  window.addEventListener("resize", checkOverflow);
+
+  // Nút + mở thẻ "Thêm tài khoản" trong tab Kho (ở đó đủ chỗ chọn loại, nhập tên).
+  document.getElementById("add").addEventListener("click", async () => {
+    await invoke("switch_tab", { tab: "viewer" });
+    await emit("dtchat://add-account");
+    render();
+  });
+
+  // ⌘1…⌘9 chuyển tab tài khoản, ⌘0 mở Kho (khi thanh tab đang được chọn).
+  document.addEventListener("keydown", async (e) => {
+    if (!e.metaKey || !/^[0-9]$/.test(e.key)) return;
+    if (e.key === "0") return invoke("switch_tab", { tab: "viewer" }).then(render);
+    const { accounts } = await invoke("list_accounts");
+    const a = accounts[Number(e.key) - 1];
+    if (a) invoke("switch_tab", { tab: a.id }).then(render);
+  });
+
+  // Có bản mới thì hiện nút "Bản mới"; bấm vào mở tab Kho, nơi có nút Cập nhật.
+  invoke("check_update").then((r) => {
+    if (r.configured && r.available) {
+      const b = document.getElementById("upd");
+      b.textContent = "Bản mới " + r.version;
+      b.hidden = false;
+      b.addEventListener("click", () => invoke("switch_tab", { tab: "viewer" }).then(render));
+    }
+  }).catch(() => {});
+
+  let t = null;
+  listen("dtchat://updated", () => { clearTimeout(t); t = setTimeout(render, 300); });
+  listen("dtchat://bar", (e) => applyBar(e.payload));
+  invoke("get_bar_state").then(applyBar);
+  render();
+</script>
+</body>
+</html>

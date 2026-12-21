@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ingest-messages"
+description = "Enables the ingest_messages command without any pre-configured scope."
+commands.allow = ["ingest_messages"]
+
+[[permission]]
+identifier = "deny-ingest-messages"
+description = "Denies the ingest_messages command without any pre-configured scope."
+commands.deny = ["ingest_messages"]

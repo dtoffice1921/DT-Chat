@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-bar-state"
+description = "Enables the get_bar_state command without any pre-configured scope."
+commands.allow = ["get_bar_state"]
+
+[[permission]]
+identifier = "deny-get-bar-state"
+description = "Denies the get_bar_state command without any pre-configured scope."
+commands.deny = ["get_bar_state"]

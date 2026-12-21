@@ -1,0 +1,22 @@
+[package]
+name = "dt-chat"
+version = "0.2.2"
+description = "DT Chat: ban thu nhung Zalo Web va chep tin nhan, tep vao SQLite"
+edition = "2021"
+rust-version = "1.92"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", features = ["protocol-asset", "unstable", "macos-private-api"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+ureq = "3"
+tauri-plugin-notification = "2"
+tauri-plugin-updater = "2"
+
+[profile.release]
+strip = true
+lto = true

@@ -1,0 +1,28 @@
+/* Bảng màu và kiểu chung, lấy theo DT Maker (phong cách thẻ Pdf2w của DT Office):
+   tím chủ đạo, dải tím – hồng – cam ở logo, nền tím rất nhạt. */
+:root { --bg:#f6f3ff; --fg:#1e1b4b; --muted:#6b21a8; --line:#ddd6fe; --card:#fff; --pri:#6d28d9; --pri2:#7c3aed; --head:#3b0764;
+  --soft:#f3e8ff; --softline:#d8b4fe; --softfg:#5b21b6; --tabbg:#ede9fe; --ok:#059669; --warn:#b45309; --bad:#b91c1c;
+  --grad:linear-gradient(135deg,#7c3aed 0%,#ec4899 55%,#f59e0b 100%); --shadow:0 2px 10px rgba(109,40,217,.06); }
+@media (prefers-color-scheme: dark) { :root { --bg:#13111c; --fg:#f3e8ff; --muted:#c4b5fd; --line:#3b2860; --card:#1b1726; --head:#f5f3ff;
+  --soft:#2e1065; --softline:#5b21b6; --softfg:#e9d5ff; --tabbg:#1e1a2e; --ok:#34d399; --warn:#fbbf24; --bad:#fca5a5; --shadow:none; } }
+* { box-sizing:border-box; }
+html, body { margin:0; }
+body { background:var(--bg); color:var(--fg); font:15px/1.45 'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+h1,h2,h3,h4 { color:var(--head); letter-spacing:-.01em; font-weight:800; }
+button { font:inherit; padding:8px 13px; border-radius:10px; border:1px solid var(--softline); background:var(--soft); color:var(--softfg);
+  font-weight:600; cursor:pointer; }
+button:hover { border-color:var(--pri2); }
+button.primary { background:linear-gradient(135deg,#6d28d9 0%,#7c3aed 100%); border-color:#5b21b6; color:#fff; font-weight:700;
+  box-shadow:0 4px 12px rgba(109,40,217,.25); }
+button.danger { color:var(--bad); border-color:var(--bad); background:transparent; }
+button:disabled { opacity:.5; cursor:default; }
+input, select { font:inherit; padding:8px 10px; border:1px solid var(--softline); border-radius:8px; background:var(--card); color:var(--fg); }
+input:focus, select:focus { outline:none; border-color:var(--pri2); box-shadow:0 0 0 3px rgba(124,58,237,.18); }
+.logo { width:46px; height:46px; border-radius:12px; background:var(--grad); color:#fff; font-weight:800; font-size:15px; display:flex;
+  align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 4px 12px rgba(124,58,237,.3); letter-spacing:-.5px; }
+.muted, .sub { color:var(--muted); font-size:13px; }
+.toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#2e1065; color:#fff; padding:10px 16px;
+  border-radius:10px; max-width:92vw; z-index:9; box-shadow:0 4px 18px rgba(0,0,0,.25); font-size:14px; }
+.toast[hidden] { display:none; }
+button.link { background:none; border:0; color:var(--pri2); padding:4px 6px; font-size:14px; text-decoration:underline; box-shadow:none; }
+[hidden] { display:none !important; }

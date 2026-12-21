@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DT Chat — Kho tin nhắn</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="top">
+    <header class="home-head">
+      <div class="logo">DT</div>
+      <div class="grow">
+        <h1>DT Chat</h1>
+        <p class="sub">Nhiều tài khoản Zalo, Telegram, Messenger, TikTok trong một cửa sổ · bản thử</p>
+      </div>
+      <div id="stats" class="stats">Đang mở kho…</div>
+    </header>
+
+    <section id="add-card" class="part" hidden>
+      <div class="row between"><h3>Thêm tài khoản</h3><button id="add-close" class="link">Đóng</button></div>
+      <div class="services" id="services"></div>
+      <form id="add-form" class="row addform">
+        <input id="add-url" placeholder="Địa chỉ trang web, ví dụ https://…" hidden />
+        <input id="add-name" placeholder="Tên tab, ví dụ: Zalo trường" />
+        <button class="primary">Thêm tài khoản</button>
+      </form>
+      <p id="add-err" class="bad" hidden></p>
+    </section>
+
+    <section class="part">
+      <div class="row between"><h3>Tài khoản</h3><span class="muted">Sửa tên rồi bấm Enter</span></div>
+      <div id="accs" class="accs"></div>
+    </section>
+
+    <section class="part" id="update-card">
+      <div class="row between">
+        <h3>Cập nhật DT Chat</h3>
+        <div class="row"><button id="btn-check-update">Kiểm tra cập nhật</button><button id="btn-install-update" class="primary" hidden>Cập nhật</button></div>
+      </div>
+      <div id="update-info" class="muted">Đang xem phiên bản…</div>
+    </section>
+
+    <section class="part">
+      <div class="row between">
+        <h3>Thông báo tin mới</h3>
+        <button id="btn-test-noti">Thử thông báo</button>
+      </div>
+      <div id="noti-info" class="muted"></div>
+    </section>
+
+    <section class="part">
+      <h3>Chép tin nhắn Zalo vào kho</h3>
+      <div class="toolbar">
+        <label>Tab Zalo <select id="acc"></select></label>
+        <span class="sep"></span>
+        <button data-action="scan" title="Đọc các tin đang hiện trong tab Zalo và lưu vào kho">Lưu đoạn đang xem</button>
+        <button data-action="scroll_all" title="Tự cuộn lên trong hội thoại đang mở để Zalo nạp tin cũ, vừa cuộn vừa lưu">Cuộn lên &amp; lưu cả hội thoại</button>
+        <button data-action="stop">Dừng</button>
+        <span class="sep"></span>
+        <button data-action="survey_storage" title="Xem trang Zalo có lưu sẵn tin nhắn trong kho trình duyệt (IndexedDB) không">Khảo sát kho trình duyệt</button>
+        <button data-action="dump_idb" title="Chép toàn bộ kho IndexedDB của trang Zalo vào mục Kho thô">Chép kho trình duyệt</button>
+        <button data-action="probe" title="Ghi lại tên class của giao diện Zalo (không ghi nội dung)">Khảo sát giao diện</button>
+        <span class="sep"></span>
+        <button id="btn-fetch" title="Tải về các ảnh, tệp mà app đã ghi lại địa chỉ">Tải ảnh/tệp đính kèm</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button class="on" data-tab="chat">Trò chuyện</button>
+    <button data-tab="files">Tệp</button>
+    <button data-tab="raw">Kho thô</button>
+    <button data-tab="logs">Nhật ký</button>
+  </nav>
+
+  <main>
+    <div id="tab-chat" class="pane on">
+      <aside id="convs" class="convs"></aside>
+      <div id="msgs" class="msgs"><p class="empty">Chưa có tin nào.</p></div>
+    </div>
+    <div id="tab-files" class="pane scroll"></div>
+    <div id="tab-raw" class="pane scroll"></div>
+    <div id="tab-logs" class="pane scroll"></div>
+  </main>
+
+  <footer id="where" class="where"></footer>
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

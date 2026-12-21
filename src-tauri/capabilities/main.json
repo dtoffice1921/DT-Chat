@@ -1,0 +1,34 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "app-ui",
+  "description": "Thanh tab va tab Kho cua app (trang noi bo): duoc doc kho, quan ly tai khoan, dieu khien tab Zalo.",
+  "webviews": [
+    "tabs",
+    "viewer"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-list-accounts",
+    "allow-switch-tab",
+    "allow-add-account",
+    "allow-rename-account",
+    "allow-remove-account",
+    "allow-run-zalo-action",
+    "allow-get-stats",
+    "allow-list-conversations",
+    "allow-list-messages",
+    "allow-list-files",
+    "allow-list-raw",
+    "allow-list-logs",
+    "allow-fetch-attachments",
+    "allow-reveal-path",
+    "allow-test-notification",
+    "allow-check-update",
+    "allow-install-update",
+    "allow-set-bar-open",
+    "allow-set-bar-pinned",
+    "allow-get-bar-state",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize"
+  ]
+}

@@ -1,0 +1,108 @@
+# Dựng, ký và phát hành DT Chat cho Mac (Apple Silicon) khi đẩy thẻ phiên bản, ví dụ v0.2.2.
+# Nút "Cập nhật" trong app đọc latest.json ở bản phát hành mới nhất của kho này.
+#
+# Cần 3 Secret của kho (Settings › Secrets and variables › Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           nội dung tệp ~/.tauri/dtchat.key
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  mật khẩu của khoá (bỏ trống nếu khoá không có mật khẩu)
+#   DTCHAT_UPDATER_PUBKEY               nội dung tệp ~/.tauri/dtchat.key.pub
+name: Phát hành DT Chat
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Số phiên bản, ví dụ 0.2.2"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lấy số phiên bản
+        id: ver
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Phiên bản: $V"
+
+      - name: Kiểm tra Secret
+        env:
+          K: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          P: ${{ secrets.DTCHAT_UPDATER_PUBKEY }}
+        run: |
+          [ -n "$K" ] || { echo "::error::Chưa có Secret TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          [ -n "$P" ] || { echo "::error::Chưa có Secret DTCHAT_UPDATER_PUBKEY"; exit 1; }
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Ghi số phiên bản
+        working-directory: src-tauri
+        run: |
+          python3 - "${{ steps.ver.outputs.version }}" <<'PY'
+          import json, re, sys
+          v = sys.argv[1]
+          c = json.load(open("tauri.conf.json")); c["version"] = v
+          json.dump(c, open("tauri.conf.json", "w"), ensure_ascii=False, indent=2)
+          t = open("Cargo.toml").read()
+          t = re.sub(r'(?m)^version = "[^"]*"', f'version = "{v}"', t, count=1)
+          open("Cargo.toml", "w").write(t)
+          PY
+
+      - name: Dựng và ký DT Chat.app
+        working-directory: src-tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          DTCHAT_UPDATER_PUBKEY: ${{ secrets.DTCHAT_UPDATER_PUBKEY }}
+        run: |
+          export DTCHAT_UPDATE_URL="https://github.com/$REPO/releases/latest/download/latest.json"
+          EXTRA_CONFIG="$(python3 -c 'import json,os; print(json.dumps({"bundle":{"createUpdaterArtifacts":True},"plugins":{"updater":{"pubkey":os.environ["DTCHAT_UPDATER_PUBKEY"].strip(),"endpoints":[os.environ["DTCHAT_UPDATE_URL"]]}}}))')"
+          npx --yes @tauri-apps/cli@^2 build --bundles app --config "$EXTRA_CONFIG"
+
+      - name: Tạo latest.json và phát hành
+        working-directory: src-tauri
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          B="target/release/bundle/macos"
+          TGZ="$B/DT Chat.app.tar.gz"
+          ASSET="DT-Chat_${V}_aarch64.app.tar.gz"
+          mkdir -p out
+          cp "$TGZ" "out/$ASSET"
+          python3 - "$V" "$REPO" "$ASSET" "$TGZ.sig" out/latest.json <<'PY'
+          import json, sys, datetime
+          v, repo, asset, sig, out = sys.argv[1:]
+          json.dump({
+              "version": v,
+              "notes": f"DT Chat {v}",
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": {"darwin-aarch64": {
+                  "signature": open(sig).read().strip(),
+                  "url": f"https://github.com/{repo}/releases/download/v{v}/{asset}",
+              }},
+          }, open(out, "w"), ensure_ascii=False, indent=2)
+          PY
+          NOTES="DT Chat $V. Mở DT Chat, vào tab Kho tin nhắn, bấm Cập nhật."
+          if gh release view "v$V" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "v$V" "out/$ASSET" out/latest.json --clobber -R "$REPO"
+          else
+            gh release create "v$V" "out/$ASSET" out/latest.json -R "$REPO" --title "DT Chat $V" --notes "$NOTES"
+          fi
